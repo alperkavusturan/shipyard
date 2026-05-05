@@ -1,13 +1,17 @@
 import express from 'express';
 import { logger } from './observability/logger';
+import { registry } from './observability/metrics';
+import { requestTiming } from './observability/requestTiming';
 
 export function createApp() {
   const app = express();
   app.use(express.json());
+  app.use(requestTiming);
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', uptime: process.uptime() });
   });
+  app.get('/metrics', async (_req, res) => { res.set('Content-Type', registry.contentType); res.send(await registry.metrics()); });
 
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
