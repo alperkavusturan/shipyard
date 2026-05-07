@@ -1,0 +1,117 @@
+import { InMemoryStore, db } from './store';
+import { Customer, CustomerTier, Order, OrderLine, Product } from '../domain/types';
+import { formatTimestamp } from '../utils/format';
+import { config } from '../config';
+import { logger } from '../observability/logger';
+
+export interface SeedOptions {
+  products?: number;
+  customers?: number;
+  orders?: number;
+  seed?: number;
+}
+
+export function mulberry32(a: number) {
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const CATEGORIES = ['fasteners', 'tools', 'electrical', 'plumbing', 'safety', 'paint'];
+const NAMES: Record<string, string[]> = {
+  fasteners: ['Bolt, hex M8', 'Wood screw 4x40', 'Washer, flat', 'Wall anchor'],
+  tools: ['Claw hammer', 'Adjustable wrench', 'Screwdriver set', 'Tape measure 5m'],
+  electrical: ['Cable 3x1.5mm', 'Wall switch', 'Socket, double', 'LED bulb E27'],
+  plumbing: ['PVC elbow 90°', 'Ball valve 1/2"', 'Teflon tape', 'Hose clamp'],
+  safety: ['Work gloves "Pro"', 'Safety glasses', 'Ear muffs', 'Hi-vis vest'],
+  paint: ['Primer, white', 'Brush 50mm', 'Paint roller', 'Masking tape'],
+};
+const FIRST = ['Anna', 'Bram', 'Chen', 'Daan', 'Eva', 'Femke', 'Gijs', 'Hana', 'Ivo', 'Jade', 'Kees', 'Lotte', 'Milan', 'Noor', 'Omar', 'Pien'];
+const LAST = ['de Vries', 'Jansen', 'Bakker', 'Visser', 'Smit', 'Meijer', 'Mulder', 'de Boer', 'Bos', 'Vos'];
+const REGIONS = ['NL', 'NL', 'NL', 'BE', 'DE', 'EU-REMOTE'];
+
+const DAY = 24 * 60 * 60 * 1000;
+// Fixed anchor so seeded data is identical on every run.
+const BASE_DATE = Date.UTC(2026, 9, 1, 12, 0, 0);
+
+export async function seed(store: InMemoryStore, options: SeedOptions = {}) {
+  const { products = 60, customers = 40, orders = 200, seed = 42 } = options;
+  const rand = mulberry32(seed);
+  const pick = <T>(arr: T[]): T => arr[Math.floor(rand() * arr.length)];
+
+  const productList: Product[] = [];
+  for (let i = 0; i < products; i++) {
+    const category = CATEGORIES[i % CATEGORIES.length];
+    const sku = `SKU-${String(i + 1).padStart(5, '0')}`;
+    const product: Product = {
+      id: sku,
+      sku,
+      name: `${pick(NAMES[category])} #${i + 1}`,
+      category,
+      price: Math.round((1 + rand() * 120) * 100) / 100,
+      stock: Math.floor(rand() * 500) + 5,
+      createdAt: formatTimestamp(new Date(BASE_DATE - 200 * DAY)),
+    };
+    productList.push(product);
+    await store.insert('products', product);
+  }
+
+  const customerList: Customer[] = [];
+  for (let i = 0; i < customers; i++) {
+    const first = pick(FIRST);
+    const last = pick(LAST);
+    const r = rand();
+    const tier: CustomerTier = r < 0.7 ? 'standard' : r < 0.92 ? 'gold' : 'platinum';
+    const customer: Customer = {
+      id: `cus_${i + 1}`,
+      name: `${first} ${last}`,
+      email: `${first}.${last}.${i + 1}@example.com`.toLowerCase().replace(/ /g, ''),
+      tier,
+      region: pick(REGIONS),
+    };
+    customerList.push(customer);
+    await store.insert('customers', customer);
+  }
+
+  for (let i = 0; i < orders; i++) {
+    const customer = pick(customerList);
+    const lineCount = 1 + Math.floor(rand() * 4);
+    const lines: OrderLine[] = [];
+    for (let j = 0; j < lineCount; j++) {
+      const product = pick(productList);
+      lines.push({ sku: product.sku, name: product.name, qty: 1 + Math.floor(rand() * 15), unitPrice: product.price });
+    }
+    // simplified pricing for seed data
+    const subtotal = Math.round(lines.reduce((sum, l) => sum + l.qty * l.unitPrice, 0) * 100) / 100;
+    const shipping = subtotal < 50 ? 4.95 : 0;
+    const tax = Math.round(subtotal * 0.21 * 100) / 100;
+    const r = rand();
+    const created = new Date(BASE_DATE - Math.floor(rand() * 120) * DAY - Math.floor(rand() * DAY));
+    const order: Order = {
+      id: `ord_seed_${i + 1}`,
+      customerId: customer.id,
+      lines,
+      status: r < 0.1 ? 'cancelled' : r < 0.55 ? 'shipped' : 'pending',
+      subtotal,
+      discount: 0,
+      tax,
+      shipping,
+      total: Math.round((subtotal + tax + shipping) * 100) / 100,
+      createdAt: formatTimestamp(created),
+    };
+    await store.insert('orders', order);
+  }
+
+  return { products, customers, orders };
+}
+
+export async function seedIfConfigured() {
+  if (!config.seedOnStart) return;
+  const counts = await seed(db, { products: 200, customers: 150, orders: 2000 });
+  logger.info('seeded store', counts);
+  db.resetStats();
+}
