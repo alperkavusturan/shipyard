@@ -3,6 +3,7 @@ import { logger } from './observability/logger';
 import { registry } from './observability/metrics';
 import { requestTiming } from './observability/requestTiming';
 import productsRouter from './routes/products';
+import customersRouter from './routes/customers';
 
 export function createApp() {
   const app = express();
@@ -15,6 +16,7 @@ export function createApp() {
   app.get('/metrics', async (_req, res) => { res.set('Content-Type', registry.contentType); res.send(await registry.metrics()); });
 
   app.use('/products', productsRouter);
+  app.use('/customers', customersRouter);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
