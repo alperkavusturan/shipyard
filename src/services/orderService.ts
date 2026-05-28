@@ -1,0 +1,116 @@
+import { customerRepo } from '../repositories/customerRepo';
+import { productRepo } from '../repositories/productRepo';
+import { orderRepo } from '../repositories/orderRepo';
+import { calculatePrice, PricedLine } from './pricingService';
+import { reserveStock, releaseStock } from './inventoryService';
+import { NotFoundError, Order, ValidationError } from '../domain/types';
+import { formatTimestamp } from '../utils/format';
+import { generateId, paginate } from '../utils/helpers';
+import { ordersCreated } from '../observability/metrics';
+import { logger } from '../observability/logger';
+import * as notifier from '../legacy/notifier';
+
+export interface OrderFilter {
+  customerId?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export class OrderService {
+  async createOrder(input: any): Promise<Order> {
+    if (!input || !input.customerId) throw new ValidationError('customerId is required');
+    if (!Array.isArray(input.lines) || input.lines.length === 0) {
+      throw new ValidationError('order must contain at least one line');
+    }
+    for (const line of input.lines) {
+      if (!line.sku) throw new ValidationError('line.sku is required');
+      if (typeof line.qty !== 'number' || line.qty <= 0) {
+        throw new ValidationError('line.qty must be a positive number');
+      }
+    }
+
+    const customer = await customerRepo.getById(input.customerId);
+    if (!customer) throw new NotFoundError(`Customer ${input.customerId} not found`);
+
+    const resolved: PricedLine[] = [];
+    for (const line of input.lines) {
+      const product = await productRepo.getBySku(line.sku);
+      if (!product) throw new NotFoundError(`Product ${line.sku} not found`);
+      resolved.push({ product, qty: line.qty });
+    }
+
+    const price = calculatePrice(resolved, customer, input.coupon);
+
+    // reserve stock for every line
+    for (const r of resolved) {
+      await reserveStock(r.product.sku, r.qty);
+    }
+
+    const now = formatTimestamp(new Date());
+    const order: Order = {
+      id: generateId('ord'),
+      customerId: customer.id,
+      lines: resolved.map((r) => ({
+        sku: r.product.sku,
+        name: r.product.name,
+        qty: r.qty,
+        unitPrice: r.product.price,
+      })),
+      status: 'pending',
+      coupon: input.coupon,
+      ...price,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await orderRepo.insert(order);
+    ordersCreated.inc({ tier: customer.tier });
+    logger.info('order created', { orderId: order.id, customer: customer.email, total: order.total });
+
+    notifier.sendOrderConfirmation(customer, order, function (err) {
+      if (err) logger.error('failed to send order confirmation', { orderId: order.id, error: err.message });
+    });
+
+    return order;
+  }
+
+  async getOrder(id: string): Promise<Order | undefined> {
+    return orderRepo.getById(id);
+  }
+
+  async listOrders(filter: OrderFilter = {}) {
+    let orders = await orderRepo.findAll();
+    if (filter.customerId) orders = orders.filter((o) => o.customerId === filter.customerId);
+    if (filter.status) orders = orders.filter((o) => o.status === filter.status);
+    // newest first
+    orders = orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return paginate(orders, filter.page, filter.pageSize);
+  }
+
+  async cancelOrder(id: string): Promise<Order> {
+    const order = await orderRepo.getById(id);
+    if (!order) throw new NotFoundError(`Order ${id} not found`);
+    if (order.status === 'shipped') throw new ValidationError('Cannot cancel a shipped order');
+
+    for (const line of order.lines) {
+      await releaseStock(line.sku, line.qty);
+    }
+    return orderRepo.update(id, { status: 'cancelled', updatedAt: formatTimestamp(new Date()) });
+  }
+
+  async shipOrder(id: string): Promise<Order> {
+    const order = await orderRepo.getById(id);
+    if (!order) throw new NotFoundError(`Order ${id} not found`);
+    if (order.status !== 'pending') throw new ValidationError(`Cannot ship order in status ${order.status}`);
+
+    const updated = await orderRepo.update(id, { status: 'shipped', updatedAt: formatTimestamp(new Date()) });
+    const customer = await customerRepo.getById(order.customerId);
+    notifier.sendShippingNotice(customer, updated, function (err) {
+      if (err) logger.error('failed to send shipping notice', { orderId: id, error: err.message });
+    });
+    return updated;
+  }
+}
+
+export const orderService = new OrderService();
