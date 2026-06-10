@@ -5,6 +5,7 @@ import { requestTiming } from './observability/requestTiming';
 import productsRouter from './routes/products';
 import customersRouter from './routes/customers';
 import { ordersRouter } from './routes/orders';
+import reportsRouter from './routes/reports';
 
 export function createApp() {
   const app = express();
@@ -19,6 +20,7 @@ export function createApp() {
   app.use('/products', productsRouter);
   app.use('/customers', customersRouter);
   app.use('/orders', ordersRouter);
+  app.use('/reports', reportsRouter);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
