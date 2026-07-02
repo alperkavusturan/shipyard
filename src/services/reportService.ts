@@ -4,7 +4,7 @@ import { orderRepo } from '../repositories/orderRepo';
 import { customerRepo } from '../repositories/customerRepo';
 import { Product } from '../domain/types';
 import { roundMoney } from '../domain/money';
-import { dayKeyOf, daysAgo, parseTimestamp, toDayKey } from '../utils/format';
+import { dayKeyOf, daysAgo, parseTimestamp, toDayKey } from '../utils/dates';
 import { deepClone, uniq } from '../utils/helpers';
 
 export async function revenueByCategory(): Promise<Record<string, number>> {

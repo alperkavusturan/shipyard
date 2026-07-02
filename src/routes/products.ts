@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { productRepo } from '../repositories/productRepo';
 import { searchProducts } from '../services/searchService';
-import { formatTimestamp } from '../utils/format';
+import { formatTimestamp } from '../utils/dates';
 
 const router = Router();
 

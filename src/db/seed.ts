@@ -1,6 +1,6 @@
 import { InMemoryStore, db } from './store';
 import { Customer, CustomerTier, Order, OrderLine, Product } from '../domain/types';
-import { formatTimestamp } from '../utils/format';
+import { formatTimestamp } from '../utils/dates';
 import { config } from '../config';
 import { logger } from '../observability/logger';
 

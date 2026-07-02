@@ -4,7 +4,7 @@ import { orderRepo } from '../repositories/orderRepo';
 import { calculatePrice, PricedLine } from './pricingService';
 import { reserveStock, releaseStock } from './inventoryService';
 import { NotFoundError, Order, ValidationError } from '../domain/types';
-import { formatTimestamp } from '../utils/format';
+import { formatTimestamp } from '../utils/dates';
 import { generateId, paginate } from '../utils/helpers';
 import { ordersCreated } from '../observability/metrics';
 import { logger } from '../observability/logger';

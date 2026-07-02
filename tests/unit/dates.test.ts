@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysAgo, formatTimestamp, parseTimestamp, toDayKey } from '../../src/utils/format';
+import { daysAgo, formatTimestamp, parseTimestamp, toDayKey } from '../../src/utils/dates';
 
 describe('dates', () => {
   it('formats timestamps in UTC', () => {
