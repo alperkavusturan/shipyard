@@ -6,6 +6,7 @@ import productsRouter from './routes/products';
 import customersRouter from './routes/customers';
 import { ordersRouter } from './routes/orders';
 import reportsRouter from './routes/reports';
+import { adminRouter } from './routes/admin';
 
 export function createApp() {
   const app = express();
@@ -21,6 +22,7 @@ export function createApp() {
   app.use('/customers', customersRouter);
   app.use('/orders', ordersRouter);
   app.use('/reports', reportsRouter);
+  app.use('/admin', adminRouter);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
