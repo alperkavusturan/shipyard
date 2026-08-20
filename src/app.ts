@@ -2,6 +2,7 @@ import express from 'express';
 import { logger } from './observability/logger';
 import { registry } from './observability/metrics';
 import { requestTiming } from './observability/requestTiming';
+import { tracing } from './observability/tracing';
 import productsRouter from './routes/products';
 import customersRouter from './routes/customers';
 import { ordersRouter } from './routes/orders';
@@ -12,6 +13,7 @@ export function createApp() {
   const app = express();
   app.use(express.json());
   app.use(requestTiming);
+  app.use(tracing);
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', uptime: process.uptime() });
