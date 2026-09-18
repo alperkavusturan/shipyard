@@ -1,0 +1,26 @@
+groups:
+  - name: shipyard
+    rules:
+      - alert: ShipyardHighLatency
+        expr: histogram_quantile(0.95, sum by (le) (rate(shipyard_http_request_duration_seconds_bucket[5m]))) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 latency above 500ms"
+
+      - alert: ShipyardErrorRate
+        expr: sum(rate(shipyard_http_requests_total{status=~"5.."}[5m])) / sum(rate(shipyard_http_requests_total[5m])) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "More than 2% of requests are failing"
+
+      - alert: ShipyardStoreQueryStorm
+        expr: sum(rate(shipyard_store_queries_total[1m])) > 5000
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Unusually high number of store round trips (N+1?)"
