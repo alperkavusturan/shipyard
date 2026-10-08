@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-11-26T09:49:53.289Z",
+  "sizes": {
+    "products": 500,
+    "customers": 400,
+    "orders": 3000
+  },
+  "latencyMs": 0,
+  "results": [
+    {
+      "name": "reports.revenueByCategory",
+      "ms": 21.98,
+      "queries": 6703
+    },
+    {
+      "name": "reports.topCustomers",
+      "ms": 27.2,
+      "queries": 2
+    },
+    {
+      "name": "reports.dailySales",
+      "ms": 93.02,
+      "queries": 1
+    },
+    {
+      "name": "reports.productsNeverOrdered",
+      "ms": 8.87,
+      "queries": 2
+    },
+    {
+      "name": "reports.salesSummary",
+      "ms": 94.88,
+      "queries": 6708
+    },
+    {
+      "name": "orders.list",
+      "ms": 18.16,
+      "queries": 1
+    },
+    {
+      "name": "search.products",
+      "ms": 0.32,
+      "queries": 1
+    },
+    {
+      "name": "orders.create x50",
+      "ms": 3.22,
+      "queries": 300
+    }
+  ]
+}
