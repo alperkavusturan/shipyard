@@ -23,6 +23,9 @@ npm test             # unit + integration tests (vitest + supertest)
 | `npm run typecheck`     | `tsc --noEmit` over src, tests, bench and scripts                    |
 | `npm test`              | Run all tests once                                                   |
 | `npm run test:coverage` | Tests + v8 coverage report in `coverage/`                            |
+| `npm run bench`         | Vitest micro benchmarks (`bench/`)                                   |
+| `npm run perf`          | Deterministic perf harness: time + store round trips per scenario    |
+| `npm run load`          | In-process HTTP load test with p50/p95/p99 per endpoint              |
 
 ## Configuration
 
@@ -88,6 +91,19 @@ These are the business rules agreed with sales (see `src/services/pricingService
   `orders_created_total{tier}`, `inventory_reservation_failures_total`, `cache_entries{cache}`,
   `report_duration_seconds{report}` and the default Node.js process metrics.
 - Logs are JSON lines on stdout/stderr.
+- `docker compose up` starts the service with Prometheus (`:9090`) and a provisioned Grafana
+  dashboard (`:3001`). Alert rules are in `ops/prometheus/alerts.yml`.
+
+## Performance harness
+
+`npm run perf` seeds a fixed data set (500 products / 400 customers / 3000 orders) and runs every
+scenario once, printing wall-clock time and the number of store round trips. The round-trip
+counts are deterministic and are the number to watch. Compare against the committed baseline:
+
+```bash
+npm run perf -- --baseline bench/perf-baseline.json
+PERF_LATENCY_MS=1 npm run perf      # makes round trips visible in wall-clock time too
+```
 
 ## Project layout
 
@@ -103,4 +119,8 @@ src/
   legacy/          code ported from the old shop monolith
   utils/           dates, csv, cache, misc helpers
 tests/             vitest unit + supertest integration tests
+bench/             vitest benchmarks and the perf baseline
+scripts/           perf harness and load generator
+ops/               prometheus + grafana config
+docs/              architecture notes and runbook
 ```
