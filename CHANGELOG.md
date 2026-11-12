@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 – 2026-11-12
+
+- Perf harness (`npm run perf`), vitest benchmarks and HTTP load generator
+- GitHub Actions CI
+- Docker compose stack with Prometheus and Grafana
+- Admin endpoints for reset, stats and simulated latency
+- Architecture notes and runbook
+
 ## 0.1.0 – 2026-09-25
 
 - Products, customers and orders API
