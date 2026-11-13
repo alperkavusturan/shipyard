@@ -1,10 +1,10 @@
 import { bench, describe } from 'vitest';
-import { db } from '../src/db/store';
-import { seed } from '../src/db/seed';
-import { productRepo } from '../src/repositories/productRepo';
-import * as reports from '../src/services/reportService';
-import { orderService } from '../src/services/orderService';
-import { searchProducts } from '../src/services/searchService';
+import { db } from '../packages/api/src/db';
+import { seed } from '../packages/api/src/db/seed';
+import { productRepo } from '../packages/api/src/repositories/productRepo';
+import * as reports from '../packages/api/src/services/reportService';
+import { orderService } from '../packages/api/src/services/orderService';
+import { searchProducts } from '../packages/api/src/services/searchService';
 
 // NOTE: vitest bench does not run beforeAll hooks reliably, so seed lazily and await in each bench.
 const UNTIL = new Date(Date.UTC(2026, 9, 1, 23, 59, 59));

@@ -13,9 +13,9 @@ import './quiet';
 import { AddressInfo } from 'net';
 import { writeFileSync } from 'fs';
 import { performance } from 'perf_hooks';
-import { createApp } from '../src/app';
-import { db } from '../src/db/store';
-import { seed } from '../src/db/seed';
+import { createApp } from '../packages/api/src/app';
+import { db } from '../packages/api/src/db';
+import { seed } from '../packages/api/src/db/seed';
 
 const DURATION_S = Number(process.env.LOAD_DURATION_S || 10);
 const CONCURRENCY = Number(process.env.LOAD_CONCURRENCY || 20);

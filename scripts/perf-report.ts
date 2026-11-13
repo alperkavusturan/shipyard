@@ -12,12 +12,12 @@
 import './quiet';
 import { readFileSync, writeFileSync } from 'fs';
 import { performance } from 'perf_hooks';
-import { db } from '../src/db/store';
-import { seed } from '../src/db/seed';
-import { productRepo } from '../src/repositories/productRepo';
-import * as reports from '../src/services/reportService';
-import { orderService } from '../src/services/orderService';
-import { searchProducts } from '../src/services/searchService';
+import { db } from '../packages/api/src/db';
+import { seed } from '../packages/api/src/db/seed';
+import { productRepo } from '../packages/api/src/repositories/productRepo';
+import * as reports from '../packages/api/src/services/reportService';
+import { orderService } from '../packages/api/src/services/orderService';
+import { searchProducts } from '../packages/api/src/services/searchService';
 
 interface Result {
   name: string;

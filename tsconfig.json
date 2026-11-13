@@ -3,8 +3,12 @@
     "target": "ES2022",
     "module": "commonjs",
     "moduleResolution": "node",
-    "lib": ["ES2022"],
-    "types": ["node"],
+    "lib": [
+      "ES2022"
+    ],
+    "types": [
+      "node"
+    ],
     "strict": false,
     "noImplicitAny": false,
     "esModuleInterop": true,
@@ -16,5 +20,11 @@
     "outDir": "dist",
     "noEmit": true
   },
-  "include": ["src", "tests", "bench", "scripts", "vitest.config.ts"]
+  "include": [
+    "packages/*/src",
+    "packages/*/test",
+    "bench",
+    "scripts",
+    "vitest.config.ts"
+  ]
 }
