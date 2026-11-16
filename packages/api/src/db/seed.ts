@@ -1,6 +1,6 @@
 import { InMemoryStore } from '@shipyard/store';
 import { db } from './index';
-import { Customer, CustomerTier, Order, OrderLine, Product } from '@shipyard/domain';
+import { Customer, CustomerTier, Order, OrderLine, Product, Shipment, Warehouse } from '@shipyard/domain';
 import { formatTimestamp } from '@shipyard/domain';
 import { config } from '../config';
 import { logger } from '../observability/logger';
@@ -35,6 +35,13 @@ const FIRST = ['Anna', 'Bram', 'Chen', 'Daan', 'Eva', 'Femke', 'Gijs', 'Hana', '
 const LAST = ['de Vries', 'Jansen', 'Bakker', 'Visser', 'Smit', 'Meijer', 'Mulder', 'de Boer', 'Bos', 'Vos'];
 const REGIONS = ['NL', 'NL', 'NL', 'BE', 'DE', 'EU-REMOTE'];
 
+export const WAREHOUSES: Warehouse[] = [
+  { id: 'WH-AMS', name: 'Amsterdam', region: 'NL' },
+  { id: 'WH-RTM', name: 'Rotterdam', region: 'NL' },
+  { id: 'WH-ANR', name: 'Antwerp', region: 'BE' },
+  { id: 'WH-DUS', name: 'Düsseldorf', region: 'DE' },
+];
+
 const DAY = 24 * 60 * 60 * 1000;
 // Fixed anchor so seeded data is identical on every run.
 const BASE_DATE = Date.UTC(2026, 9, 1, 12, 0, 0);
@@ -44,7 +51,12 @@ export async function seed(store: InMemoryStore, options: SeedOptions = {}) {
   const rand = mulberry32(seed);
   const pick = <T>(arr: T[]): T => arr[Math.floor(rand() * arr.length)];
 
+  for (const warehouse of WAREHOUSES) {
+    await store.insert('warehouses', { ...warehouse });
+  }
+
   const productList: Product[] = [];
+  const primaryWarehouse = new Map<string, string>();
   for (let i = 0; i < products; i++) {
     const category = CATEGORIES[i % CATEGORIES.length];
     const sku = `SKU-${String(i + 1).padStart(5, '0')}`;
@@ -54,11 +66,19 @@ export async function seed(store: InMemoryStore, options: SeedOptions = {}) {
       name: `${pick(NAMES[category])} #${i + 1}`,
       category,
       price: Math.round((1 + rand() * 120) * 100) / 100,
-      stock: Math.floor(rand() * 500) + 5,
       createdAt: formatTimestamp(new Date(BASE_DATE - 200 * DAY)),
     };
     productList.push(product);
     await store.insert('products', product);
+
+    // 60% of the stock in the primary warehouse, the rest in the next one
+    const total = Math.floor(rand() * 500) + 5;
+    const primary = WAREHOUSES[i % WAREHOUSES.length].id;
+    const secondary = WAREHOUSES[(i + 1) % WAREHOUSES.length].id;
+    const primaryQty = Math.ceil(total * 0.6);
+    primaryWarehouse.set(sku, primary);
+    await store.insert('stock_levels', { id: `${primary}:${sku}`, warehouseId: primary, sku, qty: primaryQty });
+    await store.insert('stock_levels', { id: `${secondary}:${sku}`, warehouseId: secondary, sku, qty: total - primaryQty });
   }
 
   const customerList: Customer[] = [];
@@ -92,10 +112,17 @@ export async function seed(store: InMemoryStore, options: SeedOptions = {}) {
     const tax = Math.round(subtotal * 0.21 * 100) / 100;
     const r = rand();
     const created = new Date(BASE_DATE - Math.floor(rand() * 120) * DAY - Math.floor(rand() * DAY));
+    const byWarehouse = new Map<string, Shipment>();
+    for (const l of lines) {
+      const warehouseId = primaryWarehouse.get(l.sku);
+      if (!byWarehouse.has(warehouseId)) byWarehouse.set(warehouseId, { warehouseId, lines: [] });
+      byWarehouse.get(warehouseId).lines.push({ sku: l.sku, qty: l.qty });
+    }
     const order: Order = {
       id: `ord_seed_${i + 1}`,
       customerId: customer.id,
       lines,
+      shipments: Array.from(byWarehouse.values()),
       status: r < 0.1 ? 'cancelled' : r < 0.55 ? 'shipped' : 'pending',
       subtotal,
       discount: 0,

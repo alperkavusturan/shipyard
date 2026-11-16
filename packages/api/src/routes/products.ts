@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { productRepo } from '../repositories/productRepo';
 import { searchProducts } from '../services/searchService';
 import { formatTimestamp } from '@shipyard/domain';
+import { inventoryRepo } from '../repositories/inventoryRepo';
 
 const router = Router();
 
@@ -28,7 +29,10 @@ router.get('/:sku', async (req, res) => {
   try {
     const product = await productRepo.getBySku(req.params.sku);
     if (!product) return res.status(404).json({ error: 'Product not found' });
-    res.json(product);
+    const levels = await inventoryRepo.levelsForSku(product.sku);
+    const stockByWarehouse: Record<string, number> = {};
+    for (const l of levels) stockByWarehouse[l.warehouseId] = l.qty;
+    res.json({ ...product, stock: levels.reduce((sum, l) => sum + l.qty, 0), stockByWarehouse });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
@@ -49,9 +53,10 @@ router.post('/', async (req, res) => {
       name: body.name,
       category: body.category || 'uncategorized',
       price: body.price,
-      stock: body.stock || 0,
       createdAt: formatTimestamp(new Date()),
     });
+    // new products land in the main warehouse
+    await inventoryRepo.set('WH-AMS', product.sku, body.stock || 0);
     res.status(201).json(product);
   } catch (e) {
     res.status(500).json({ error: e.message });

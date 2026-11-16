@@ -8,7 +8,6 @@ const product = (price: number): Product => ({
   name: 'Test product',
   category: 'tools',
   price,
-  stock: 1000,
   createdAt: '',
 });
 

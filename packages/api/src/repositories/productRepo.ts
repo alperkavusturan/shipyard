@@ -29,10 +29,6 @@ export const productRepo = {
     return db.update<Product>('products', sku, patch);
   },
 
-  async updateStock(sku: string, stock: number): Promise<Product | undefined> {
-    cache.delete(sku);
-    return db.update<Product>('products', sku, { stock });
-  },
 
   clearCache() {
     cache.clear();

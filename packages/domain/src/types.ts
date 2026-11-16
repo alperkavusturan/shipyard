@@ -6,7 +6,6 @@ export interface Product {
   name: string;
   category: string;
   price: number; // EUR
-  stock: number;
   createdAt: string;
 }
 
@@ -16,6 +15,29 @@ export interface Customer {
   email: string;
   tier: CustomerTier;
   region: string;
+}
+
+export interface Warehouse {
+  id: string;
+  name: string;
+  region: string;
+}
+
+export interface StockLevel {
+  id: string; // `${warehouseId}:${sku}`
+  warehouseId: string;
+  sku: string;
+  qty: number;
+}
+
+export interface ShipmentLine {
+  sku: string;
+  qty: number;
+}
+
+export interface Shipment {
+  warehouseId: string;
+  lines: ShipmentLine[];
 }
 
 export type OrderStatus = 'pending' | 'shipped' | 'cancelled';
@@ -31,6 +53,7 @@ export interface Order {
   id: string;
   customerId: string;
   lines: OrderLine[];
+  shipments: Shipment[];
   status: OrderStatus;
   coupon?: string;
   subtotal: number;
@@ -38,7 +61,7 @@ export interface Order {
   tax: number;
   shipping: number;
   total: number;
-  createdAt: string; // see utils/dates TIMESTAMP_FORMAT
+  createdAt: string; // see dates TIMESTAMP_FORMAT
   updatedAt?: string;
 }
 
@@ -48,4 +71,8 @@ export class NotFoundError extends Error {
 
 export class ValidationError extends Error {
   status = 400;
+}
+
+export class ConflictError extends Error {
+  status = 409;
 }

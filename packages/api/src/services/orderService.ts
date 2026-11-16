@@ -2,7 +2,7 @@ import { customerRepo } from '../repositories/customerRepo';
 import { productRepo } from '../repositories/productRepo';
 import { orderRepo } from '../repositories/orderRepo';
 import { calculatePrice, PricedLine } from './pricingService';
-import { reserveStock, releaseStock } from './inventoryService';
+import { allocate, release } from './inventoryService';
 import { NotFoundError, Order, ValidationError } from '@shipyard/domain';
 import { formatTimestamp } from '@shipyard/domain';
 import { generateId, paginate } from '../utils/helpers';
@@ -42,10 +42,10 @@ export class OrderService {
 
     const price = calculatePrice(resolved, customer, input.coupon);
 
-    // reserve stock for every line
-    for (const r of resolved) {
-      await reserveStock(r.product.sku, r.qty);
-    }
+    const shipments = await allocate(
+      resolved.map((r) => ({ sku: r.product.sku, qty: r.qty })),
+      customer.region,
+    );
 
     const now = formatTimestamp(new Date());
     const order: Order = {
@@ -57,6 +57,7 @@ export class OrderService {
         qty: r.qty,
         unitPrice: r.product.price,
       })),
+      shipments,
       status: 'pending',
       coupon: input.coupon,
       ...price,
@@ -93,9 +94,7 @@ export class OrderService {
     if (!order) throw new NotFoundError(`Order ${id} not found`);
     if (order.status === 'shipped') throw new ValidationError('Cannot cancel a shipped order');
 
-    for (const line of order.lines) {
-      await releaseStock(line.sku, line.qty);
-    }
+    await release(order.shipments);
     return orderRepo.update(id, { status: 'cancelled', updatedAt: formatTimestamp(new Date()) });
   }
 
