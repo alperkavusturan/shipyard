@@ -1,9 +1,9 @@
 import { customerRepo } from '../repositories/customerRepo';
 import { productRepo } from '../repositories/productRepo';
 import { orderRepo } from '../repositories/orderRepo';
-import { calculatePrice, PricedLine } from './pricingService';
+import { priceOrder, PricedLine } from './pricingService';
 import { allocate, release } from './inventoryService';
-import { NotFoundError, Order, ValidationError } from '@shipyard/domain';
+import { Clock, NotFoundError, Order, systemClock, ValidationError } from '@shipyard/domain';
 import { formatTimestamp } from '@shipyard/domain';
 import { generateId, paginate } from '../utils/helpers';
 import { ordersCreated } from '../observability/metrics';
@@ -18,6 +18,8 @@ export interface OrderFilter {
 }
 
 export class OrderService {
+  clock: Clock = systemClock;
+
   async createOrder(input: any): Promise<Order> {
     if (!input || !input.customerId) throw new ValidationError('customerId is required');
     if (!Array.isArray(input.lines) || input.lines.length === 0) {
@@ -40,7 +42,7 @@ export class OrderService {
       resolved.push({ product, qty: line.qty });
     }
 
-    const price = calculatePrice(resolved, customer, input.coupon);
+    const price = await priceOrder(resolved, customer, input.coupon, this.clock);
 
     const shipments = await allocate(
       resolved.map((r) => ({ sku: r.product.sku, qty: r.qty })),

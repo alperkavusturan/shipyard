@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { calculatePrice } from '../../src/services/pricingService';
-import { Customer, Product } from '@shipyard/domain';
+import { calculatePrice } from '../src/pricing/engine';
+import { Customer, Product } from '../src/types';
 
 const product = (price: number): Product => ({
   id: 'SKU-T',

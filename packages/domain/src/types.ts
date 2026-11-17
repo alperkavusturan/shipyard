@@ -61,6 +61,7 @@ export interface Order {
   tax: number;
   shipping: number;
   total: number;
+  promotions?: { promotionId: string; amount: number }[];
   createdAt: string; // see dates TIMESTAMP_FORMAT
   updatedAt?: string;
 }

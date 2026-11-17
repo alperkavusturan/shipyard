@@ -1,6 +1,6 @@
 import { InMemoryStore } from '@shipyard/store';
 import { db } from './index';
-import { Customer, CustomerTier, Order, OrderLine, Product, Shipment, Warehouse } from '@shipyard/domain';
+import { Customer, CustomerTier, Order, OrderLine, Product, Promotion, Shipment, Warehouse } from '@shipyard/domain';
 import { formatTimestamp } from '@shipyard/domain';
 import { config } from '../config';
 import { logger } from '../observability/logger';
@@ -42,6 +42,46 @@ export const WAREHOUSES: Warehouse[] = [
   { id: 'WH-DUS', name: 'Düsseldorf', region: 'DE' },
 ];
 
+export const PROMOTIONS: Promotion[] = [
+  {
+    id: 'PROMO-PAINT10',
+    name: 'Paint season: 10% off all paint',
+    kind: 'category_percent',
+    category: 'paint',
+    percent: 10,
+    startsAt: '2026-11-01T00:00:00.000Z',
+    endsAt: '2027-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'PROMO-3FOR2-SKU4',
+    name: '3 for 2 on SKU-00004',
+    kind: 'buy_x_get_y',
+    sku: 'SKU-00004',
+    buy: 2,
+    free: 1,
+    startsAt: '2026-11-15T00:00:00.000Z',
+    endsAt: '2027-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'PROMO-SPEND500',
+    name: 'EUR 25 off orders over EUR 500',
+    kind: 'threshold',
+    minSubtotal: 500,
+    amountOff: 25,
+    startsAt: '2026-11-01T00:00:00.000Z',
+    endsAt: '2026-12-01T00:00:00.000Z',
+  },
+  {
+    id: 'PROMO-SUMMER-TOOLS',
+    name: 'Summer sale: 15% off tools',
+    kind: 'category_percent',
+    category: 'tools',
+    percent: 15,
+    startsAt: '2026-06-01T00:00:00.000Z',
+    endsAt: '2026-09-01T00:00:00.000Z',
+  },
+];
+
 const DAY = 24 * 60 * 60 * 1000;
 // Fixed anchor so seeded data is identical on every run.
 const BASE_DATE = Date.UTC(2026, 9, 1, 12, 0, 0);
@@ -53,6 +93,10 @@ export async function seed(store: InMemoryStore, options: SeedOptions = {}) {
 
   for (const warehouse of WAREHOUSES) {
     await store.insert('warehouses', { ...warehouse });
+  }
+
+  for (const promotion of PROMOTIONS) {
+    await store.insert('promotions', { ...promotion });
   }
 
   const productList: Product[] = [];

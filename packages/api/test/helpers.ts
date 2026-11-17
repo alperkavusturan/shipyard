@@ -1,12 +1,18 @@
 import { db } from '../src/db';
 import { seed, SeedOptions } from '../src/db/seed';
 import { productRepo } from '../src/repositories/productRepo';
+import { orderService } from '../src/services/orderService';
+import { fixedClock } from '@shipyard/domain';
+
+/** All tests run as if it were this moment. */
+export const TEST_NOW = '2026-11-20T12:00:00.000Z';
 
 export const SMALL_SEED: SeedOptions = { products: 20, customers: 10, orders: 30 };
 
 export async function resetAndSeed(options: SeedOptions = SMALL_SEED) {
   db.reset();
   productRepo.clearCache();
+  orderService.clock = fixedClock(TEST_NOW);
   await seed(db, options);
   db.resetStats();
 }

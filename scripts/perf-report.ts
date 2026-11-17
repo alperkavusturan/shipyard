@@ -17,6 +17,7 @@ import { seed } from '../packages/api/src/db/seed';
 import { productRepo } from '../packages/api/src/repositories/productRepo';
 import * as reports from '../packages/api/src/services/reportService';
 import { orderService } from '../packages/api/src/services/orderService';
+import { fixedClock } from '@shipyard/domain';
 import { searchProducts } from '../packages/api/src/services/searchService';
 
 interface Result {
@@ -47,6 +48,7 @@ async function main() {
   productRepo.clearCache();
   await seed(db, SIZES);
   db.configure({ latencyMs: LATENCY_MS });
+  orderService.clock = fixedClock('2026-11-20T12:00:00.000Z');
 
   const results: Result[] = [];
   results.push(await measure('reports.revenueByCategory', () => reports.revenueByCategory()));

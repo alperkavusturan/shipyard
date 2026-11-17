@@ -100,3 +100,24 @@ describe('orders API', () => {
     expect(res.body.items.every((o: any) => o.customerId === 'cus_1')).toBe(true);
   });
 });
+
+describe('orders API promotions', () => {
+  beforeEach(async () => {
+    await resetAndSeed();
+  });
+
+  it('applies active promotions to new orders', async () => {
+    // SKU-00006 is in the paint category
+    const res = await request(app)
+      .post('/orders')
+      .send({ customerId: 'cus_1', lines: [{ sku: 'SKU-00006', qty: 2 }] });
+    expect(res.status).toBe(201);
+    expect(res.body.promotions.map((p: any) => p.promotionId)).toContain('PROMO-PAINT10');
+  });
+
+  it('lists active promotions', async () => {
+    const res = await request(app).get('/promotions');
+    expect(res.status).toBe(200);
+    expect(res.body.length).toBe(4);
+  });
+});
