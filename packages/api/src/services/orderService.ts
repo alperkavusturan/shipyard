@@ -1,6 +1,7 @@
 import { customerRepo } from '../repositories/customerRepo';
 import { productRepo } from '../repositories/productRepo';
 import { orderRepo } from '../repositories/orderRepo';
+import { priceListRepo } from '../repositories/priceListRepo';
 import { priceOrder, PricedLine } from './pricingService';
 import { allocate, release } from './inventoryService';
 import { Clock, NotFoundError, Order, systemClock, ValidationError } from '@shipyard/domain';
@@ -39,7 +40,10 @@ export class OrderService {
     for (const line of input.lines) {
       const product = await productRepo.getBySku(line.sku);
       if (!product) throw new NotFoundError(`Product ${line.sku} not found`);
-      resolved.push({ product, qty: line.qty });
+      const contractPrice = customer.priceListId
+        ? await priceListRepo.getContractPrice(customer.priceListId, product.sku)
+        : undefined;
+      resolved.push({ product, qty: line.qty, unitPrice: contractPrice });
     }
 
     const price = await priceOrder(resolved, customer, input.coupon, this.clock);
@@ -57,7 +61,7 @@ export class OrderService {
         sku: r.product.sku,
         name: r.product.name,
         qty: r.qty,
-        unitPrice: r.product.price,
+        unitPrice: r.unitPrice !== undefined ? r.unitPrice : r.product.price,
       })),
       shipments,
       status: 'pending',

@@ -142,6 +142,33 @@ export async function seed(store: InMemoryStore, options: SeedOptions = {}) {
     await store.insert('customers', customer);
   }
 
+  // B2B accounts with negotiated prices on the first ten SKUs
+  const priceLists = [
+    { id: 'PL-JANSEN', name: 'Bouwbedrijf Jansen contract 2026', factor: 0.8 },
+    { id: 'PL-DEBOER', name: 'De Boer Installaties contract 2026', factor: 0.85 },
+  ];
+  for (const pl of priceLists) {
+    const prices: Record<string, number> = {};
+    for (const product of productList.slice(0, 10)) prices[product.sku] = Math.round(product.price * pl.factor * 100) / 100;
+    await store.insert('price_lists', { id: pl.id, name: pl.name, prices });
+  }
+  await store.insert('customers', {
+    id: 'cus_b2b_jansen',
+    name: 'Bouwbedrijf Jansen BV',
+    email: 'inkoop@jansen-bouw.example',
+    tier: 'gold',
+    region: 'NL',
+    priceListId: 'PL-JANSEN',
+  });
+  await store.insert('customers', {
+    id: 'cus_b2b_deboer',
+    name: 'De Boer Installaties',
+    email: 'orders@deboer-installaties.example',
+    tier: 'standard',
+    region: 'BE',
+    priceListId: 'PL-DEBOER',
+  });
+
   for (let i = 0; i < orders; i++) {
     const customer = pick(customerList);
     const lineCount = 1 + Math.floor(rand() * 4);

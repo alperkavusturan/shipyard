@@ -15,6 +15,15 @@ export interface Customer {
   email: string;
   tier: CustomerTier;
   region: string;
+  /** B2B customers buy at contract prices from this price list. */
+  priceListId?: string;
+}
+
+export interface PriceList {
+  id: string;
+  name: string;
+  /** sku -> contract unit price (EUR) */
+  prices: Record<string, number>;
 }
 
 export interface Warehouse {
