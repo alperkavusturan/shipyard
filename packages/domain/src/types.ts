@@ -1,3 +1,5 @@
+import type { Currency } from './money';
+
 export type CustomerTier = 'standard' | 'gold' | 'platinum';
 
 export interface Product {
@@ -15,6 +17,8 @@ export interface Customer {
   email: string;
   tier: CustomerTier;
   region: string;
+  /** Invoicing currency, EUR when not set. */
+  currency?: Currency;
 }
 
 export interface Warehouse {
