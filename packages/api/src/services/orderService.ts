@@ -4,6 +4,7 @@ import { orderRepo } from '../repositories/orderRepo';
 import { priceListRepo } from '../repositories/priceListRepo';
 import { priceOrder, PricedLine } from './pricingService';
 import { allocate, release } from './inventoryService';
+import { issueInvoice, voidInvoiceForOrder } from './invoiceService';
 import { Clock, NotFoundError, Order, systemClock, ValidationError } from '@shipyard/domain';
 import { formatTimestamp } from '@shipyard/domain';
 import { generateId, paginate } from '../utils/helpers';
@@ -71,6 +72,9 @@ export class OrderService {
       updatedAt: now,
     };
 
+    const invoice = await issueInvoice(order, this.clock);
+    order.invoiceNumber = invoice.number;
+
     await orderRepo.insert(order);
     ordersCreated.inc({ tier: customer.tier });
     logger.info('order created', { orderId: order.id, customer: customer.email, total: order.total });
@@ -101,6 +105,7 @@ export class OrderService {
     if (order.status === 'shipped') throw new ValidationError('Cannot cancel a shipped order');
 
     await release(order.shipments);
+    await voidInvoiceForOrder(order.id);
     return orderRepo.update(id, { status: 'cancelled', updatedAt: formatTimestamp(new Date()) });
   }
 

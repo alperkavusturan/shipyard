@@ -10,6 +10,7 @@ import { adminRouter } from './routes/admin';
 import { warehousesRouter } from './routes/warehouses';
 import { promotionsRouter } from './routes/promotions';
 import { priceListsRouter } from './routes/priceLists';
+import { invoicesRouter } from './routes/invoices';
 
 export function createApp() {
   const app = express();
@@ -28,6 +29,7 @@ export function createApp() {
   app.use('/warehouses', warehousesRouter);
   app.use('/promotions', promotionsRouter);
   app.use('/price-lists', priceListsRouter);
+  app.use('/invoices', invoicesRouter);
   app.use('/admin', adminRouter);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

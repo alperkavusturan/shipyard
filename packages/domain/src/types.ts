@@ -71,8 +71,24 @@ export interface Order {
   shipping: number;
   total: number;
   promotions?: { promotionId: string; amount: number }[];
+  invoiceNumber?: string;
   createdAt: string; // see dates TIMESTAMP_FORMAT
   updatedAt?: string;
+}
+
+export interface Invoice {
+  id: string;
+  /** INV-<year>-<6 digit sequence>. Must be unique and gapless per calendar year (Dutch tax rules). */
+  number: string;
+  year: number;
+  sequence: number;
+  orderId: string;
+  customerId: string;
+  issuedAt: string; // TIMESTAMP_FORMAT
+  net: number; // after discounts, excl. VAT and shipping
+  shipping: number;
+  tax: number;
+  total: number;
 }
 
 export class NotFoundError extends Error {

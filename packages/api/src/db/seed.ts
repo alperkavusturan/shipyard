@@ -169,6 +169,7 @@ export async function seed(store: InMemoryStore, options: SeedOptions = {}) {
     priceListId: 'PL-DEBOER',
   });
 
+  let invoiceSequence = 0;
   for (let i = 0; i < orders; i++) {
     const customer = pick(customerList);
     const lineCount = 1 + Math.floor(rand() * 4);
@@ -202,6 +203,23 @@ export async function seed(store: InMemoryStore, options: SeedOptions = {}) {
       total: Math.round((subtotal + tax + shipping) * 100) / 100,
       createdAt: formatTimestamp(created),
     };
+    if (order.status !== 'cancelled') {
+      invoiceSequence++;
+      order.invoiceNumber = `INV-2026-${String(invoiceSequence).padStart(6, '0')}`;
+      await store.insert('invoices', {
+        id: `inv_seed_${invoiceSequence}`,
+        number: order.invoiceNumber,
+        year: 2026,
+        sequence: invoiceSequence,
+        orderId: order.id,
+        customerId: order.customerId,
+        issuedAt: order.createdAt,
+        net: order.subtotal,
+        shipping: order.shipping,
+        tax: order.tax,
+        total: order.total,
+      });
+    }
     await store.insert('orders', order);
   }
 
