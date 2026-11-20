@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db } from '../db';
 import { seed } from '../db/seed';
 import { productRepo } from '../repositories/productRepo';
+import { erpClient, queue, worker } from '../jobs';
 
 // TODO: put this behind auth before we expose the service outside the VPN
 export const adminRouter = Router();
@@ -30,4 +31,15 @@ adminRouter.post('/latency', (req, res) => {
   const ms = Number(req.body && req.body.ms);
   db.configure({ latencyMs: ms });
   res.json({ ok: true, latencyMs: ms });
+});
+
+adminRouter.get('/jobs', (req, res) => {
+  res.json({
+    running: worker.running,
+    processed: worker.processed,
+    failed: worker.failed,
+    queued: queue.size(),
+    jobs: queue.list().map((j) => ({ id: j.id, type: j.type, attempts: j.attempts, lastError: j.lastError })),
+    erpOrders: erpClient.received.length,
+  });
 });

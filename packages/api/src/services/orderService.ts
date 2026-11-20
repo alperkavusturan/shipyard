@@ -11,6 +11,7 @@ import { generateId, paginate } from '../utils/helpers';
 import { ordersCreated } from '../observability/metrics';
 import { logger } from '../observability/logger';
 import { notifier } from '@shipyard/notifications';
+import { emitOrderEvent } from '../events';
 
 export interface OrderFilter {
   customerId?: string;
@@ -77,6 +78,7 @@ export class OrderService {
 
     await orderRepo.insert(order);
     ordersCreated.inc({ tier: customer.tier });
+    emitOrderEvent('order.created', order);
     logger.info('order created', { orderId: order.id, customer: customer.email, total: order.total });
 
     notifier.sendOrderConfirmation(customer, order, function (err) {
@@ -106,7 +108,9 @@ export class OrderService {
 
     await release(order.shipments);
     await voidInvoiceForOrder(order.id);
-    return orderRepo.update(id, { status: 'cancelled', updatedAt: formatTimestamp(new Date()) });
+    const cancelled = await orderRepo.update(id, { status: 'cancelled', updatedAt: formatTimestamp(new Date()) });
+    emitOrderEvent('order.cancelled', cancelled);
+    return cancelled;
   }
 
   async shipOrder(id: string): Promise<Order> {

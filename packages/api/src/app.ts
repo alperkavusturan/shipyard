@@ -7,6 +7,7 @@ import customersRouter from './routes/customers';
 import { ordersRouter } from './routes/orders';
 import reportsRouter from './routes/reports';
 import { adminRouter } from './routes/admin';
+import './jobs';
 import { warehousesRouter } from './routes/warehouses';
 import { promotionsRouter } from './routes/promotions';
 import { priceListsRouter } from './routes/priceLists';

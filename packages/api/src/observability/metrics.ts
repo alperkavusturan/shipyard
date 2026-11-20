@@ -53,3 +53,17 @@ export const reportDuration = new client.Histogram({
   buckets: [0.01, 0.05, 0.1, 0.5, 1, 2, 5, 10],
   registers: [registry],
 });
+
+export const jobsProcessed = new client.Counter({
+  name: 'shipyard_jobs_processed_total',
+  help: 'Background jobs completed successfully',
+  labelNames: ['type'],
+  registers: [registry],
+});
+
+export const jobsFailed = new client.Counter({
+  name: 'shipyard_jobs_failed_total',
+  help: 'Background job attempts that failed',
+  labelNames: ['type'],
+  registers: [registry],
+});
