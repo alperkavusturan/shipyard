@@ -91,6 +91,22 @@ export interface Invoice {
   total: number;
 }
 
+export interface ReturnLine {
+  sku: string;
+  qty: number;
+}
+
+export interface OrderReturn {
+  id: string;
+  orderId: string;
+  customerId: string;
+  lines: ReturnLine[];
+  refundNet: number;
+  refundTax: number;
+  refundTotal: number;
+  createdAt: string; // TIMESTAMP_FORMAT
+}
+
 export class NotFoundError extends Error {
   status = 404;
 }

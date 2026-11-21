@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { orderService } from '../services/orderService';
+import { createReturn, listReturns } from '../services/returnService';
 import { formatMoney } from '@shipyard/domain';
 
 export const ordersRouter = Router();
@@ -66,6 +67,23 @@ ordersRouter.post('/:id/cancel', async (req, res, next) => {
 ordersRouter.post('/:id/ship', async (req, res, next) => {
   try {
     res.json(await orderService.shipOrder(req.params.id));
+  } catch (e) {
+    next(e);
+  }
+});
+
+ordersRouter.post('/:id/returns', async (req, res, next) => {
+  try {
+    const result = await createReturn(req.params.id, req.body && req.body.lines);
+    res.status(201).json(result);
+  } catch (e) {
+    next(e);
+  }
+});
+
+ordersRouter.get('/:id/returns', async (req, res, next) => {
+  try {
+    res.json(await listReturns(req.params.id));
   } catch (e) {
     next(e);
   }
