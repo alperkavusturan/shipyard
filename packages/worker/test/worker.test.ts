@@ -39,11 +39,11 @@ describe('Worker', () => {
   });
 
   it('processes a job exactly once', async () => {
-    const queue = new JobQueue({ leaseMs: 55 });
+    const queue = new JobQueue({ leaseMs: 58 });
     let calls = 0;
     worker = new Worker(queue, { pollIntervalMs: 5 }).register('slow', async () => {
       calls++;
-      await sleep(5 + Math.random() * 52);
+      await sleep(5 + Math.random() * 55);
     });
     queue.enqueue('slow', null);
     worker.start();

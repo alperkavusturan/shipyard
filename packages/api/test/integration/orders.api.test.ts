@@ -31,12 +31,14 @@ describe('orders API', () => {
   });
 
   it('sends a confirmation message', async () => {
-    await request(app)
-      .post('/orders')
-      .send({ customerId: 'cus_2', lines: [{ sku: 'SKU-00003', qty: 1 }] });
+    const order = (
+      await request(app)
+        .post('/orders')
+        .send({ customerId: 'cus_2', lines: [{ sku: 'SKU-00003', qty: 1 }] })
+    ).body;
     await new Promise((r) => setTimeout(r, 30));
-    expect(notifier.getOutbox()).toHaveLength(1);
-    expect(notifier.getOutbox()[0].subject).toMatch(/^Your order ord_/);
+    const mine = notifier.getOutbox().filter((m) => m.subject === `Your order ${order.id}`);
+    expect(mine).toHaveLength(1);
   });
 
   it('rejects orders without lines', async () => {
