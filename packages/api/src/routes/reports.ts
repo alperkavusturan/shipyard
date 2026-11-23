@@ -44,6 +44,22 @@ router.get('/daily-sales', async (req, res, next) => {
   }
 });
 
+router.get('/business-daily', async (req, res, next) => {
+  const end = reportDuration.startTimer({ report: 'business-daily' });
+  try {
+    const from = String(req.query.from || '');
+    const to = String(req.query.to || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+      return res.status(400).json({ error: 'from and to must be YYYY-MM-DD' });
+    }
+    res.json(await reports.businessDailySales(from, to));
+  } catch (e) {
+    next(e);
+  } finally {
+    end();
+  }
+});
+
 router.get('/never-ordered', async (req, res, next) => {
   try {
     const products = await reports.productsNeverOrdered();

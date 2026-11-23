@@ -4,7 +4,7 @@ import { orderRepo } from '../repositories/orderRepo';
 import { customerRepo } from '../repositories/customerRepo';
 import { Product } from '@shipyard/domain';
 import { roundMoney } from '@shipyard/domain';
-import { dayKeyOf, daysAgo, parseTimestamp, toDayKey } from '@shipyard/domain';
+import { businessDayKey, dayKeyOf, dayRange, daysAgo, parseTimestamp, toDayKey } from '@shipyard/domain';
 import { deepClone, uniq } from '../utils/helpers';
 
 export async function revenueByCategory(): Promise<Record<string, number>> {
@@ -78,4 +78,22 @@ export async function salesSummary(until?: Date) {
     last7Days,
     neverOrderedCount: neverOrdered.length,
   };
+}
+
+/**
+ * Net sales per Amsterdam business day, for finance's daily reconciliation.
+ * `from` and `to` are inclusive YYYY-MM-DD dates.
+ */
+export async function businessDailySales(from: string, to: string) {
+  const orders = await orderRepo.findAll();
+  const buckets: Record<string, { orders: number; net: number }> = {};
+  for (const day of dayRange(from, to)) buckets[day] = { orders: 0, net: 0 };
+  for (const order of orders) {
+    if (order.status === 'cancelled') continue;
+    const day = businessDayKey(order.createdAt);
+    if (!buckets[day]) continue;
+    buckets[day].orders++;
+    buckets[day].net = roundMoney(buckets[day].net + order.subtotal - order.discount);
+  }
+  return Object.keys(buckets).map((day) => ({ day, ...buckets[day] }));
 }
