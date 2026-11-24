@@ -8,7 +8,7 @@ import { issueInvoice, voidInvoiceForOrder } from './invoiceService';
 import { Clock, NotFoundError, Order, systemClock, ValidationError } from '@shipyard/domain';
 import { formatTimestamp } from '@shipyard/domain';
 import { generateId, paginate } from '../utils/helpers';
-import { ordersCreated } from '../observability/metrics';
+import { ordersCreated, orderValue } from '../observability/metrics';
 import { logger } from '../observability/logger';
 import { notifier } from '@shipyard/notifications';
 import { emitOrderEvent } from '../events';
@@ -78,6 +78,7 @@ export class OrderService {
 
     await orderRepo.insert(order);
     ordersCreated.inc({ tier: customer.tier });
+    orderValue.observe({ tier: customer.tier, customer: customer.id }, order.total);
     emitOrderEvent('order.created', order);
     logger.info('order created', { orderId: order.id, customer: customer.email, total: order.total });
 

@@ -67,3 +67,12 @@ export const jobsFailed = new client.Counter({
   labelNames: ['type'],
   registers: [registry],
 });
+
+// Account managers want to see order sizes per customer in Grafana.
+export const orderValue = new client.Histogram({
+  name: 'shipyard_order_value_eur',
+  help: 'Order totals in EUR',
+  labelNames: ['tier', 'customer'],
+  buckets: [10, 25, 50, 100, 250, 500, 1000, 2500, 5000],
+  registers: [registry],
+});
