@@ -121,3 +121,17 @@ describe('orders API promotions', () => {
     expect(res.body.length).toBe(4);
   });
 });
+
+describe('orders API currencies', () => {
+  beforeEach(async () => {
+    await resetAndSeed();
+  });
+
+  it('prices orders of UK customers in GBP', async () => {
+    const res = await request(app)
+      .post('/orders')
+      .send({ customerId: 'cus_uk_1', lines: [{ sku: 'SKU-00001', qty: 2 }] });
+    expect(res.status).toBe(201);
+    expect(res.body.currency).toBe('GBP');
+  });
+});

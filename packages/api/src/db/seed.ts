@@ -142,6 +142,16 @@ export async function seed(store: InMemoryStore, options: SeedOptions = {}) {
     await store.insert('customers', customer);
   }
 
+  // UK trade customers are invoiced in GBP
+  await store.insert('customers', {
+    id: 'cus_uk_1',
+    name: 'Hargreaves Building Supplies Ltd',
+    email: 'accounts@hargreaves.example',
+    tier: 'standard',
+    region: 'EU-REMOTE',
+    currency: 'GBP',
+  });
+
   for (let i = 0; i < orders; i++) {
     const customer = pick(customerList);
     const lineCount = 1 + Math.floor(rand() * 4);

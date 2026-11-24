@@ -1,5 +1,5 @@
 import { Customer } from '../types';
-import { roundMoney } from '../money';
+import { convertFromEur, Currency, roundMoney } from '../money';
 import { PricedLine, unitPriceOf } from './lines';
 import { AppliedPromotion, evaluatePromotions, Promotion } from './promotions';
 
@@ -9,12 +9,15 @@ export interface PriceBreakdown {
   tax: number;
   shipping: number;
   total: number;
+  currency: Currency;
   promotions: AppliedPromotion[];
 }
 
 export interface PricingOptions {
   promotions?: Promotion[];
   now?: Date;
+  /** Currency to express the result in. Prices and thresholds are defined in EUR. */
+  currency?: Currency;
 }
 
 const TAX_RATE = parseFloat(process.env.TAX_RATE || '0.21');
@@ -52,12 +55,14 @@ export function calculatePrice(
   const tax = roundMoney(afterDiscount * TAX_RATE);
   const total = roundMoney(afterDiscount + tax + shipping);
 
+  const currency = options.currency || 'EUR';
   return {
-    subtotal: roundMoney(subtotal),
-    discount: roundMoney(discount),
-    tax,
-    shipping,
-    total,
+    subtotal: convertFromEur(subtotal, currency),
+    discount: convertFromEur(discount, currency),
+    tax: convertFromEur(tax, currency),
+    shipping: convertFromEur(shipping, currency),
+    total: convertFromEur(total, currency),
+    currency,
     promotions,
   };
 }

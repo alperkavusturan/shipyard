@@ -11,5 +11,9 @@ export async function priceOrder(
   clock: Clock = systemClock,
 ): Promise<PriceBreakdown> {
   const promotions = await promotionRepo.findAll();
-  return calculatePrice(lines, customer, coupon, { promotions, now: clock.now() });
+  return calculatePrice(lines, customer, coupon, {
+    promotions,
+    now: clock.now(),
+    currency: customer.currency,
+  });
 }

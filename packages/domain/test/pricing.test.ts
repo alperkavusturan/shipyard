@@ -66,3 +66,13 @@ describe('calculatePrice', () => {
     expect(price.total).toBeCloseTo(133.5, 2);
   });
 });
+
+describe('calculatePrice in other currencies', () => {
+  it('converts the breakdown to the requested currency', () => {
+    const eur = calculatePrice([{ product: product(100), qty: 1 }], customer());
+    const gbp = calculatePrice([{ product: product(100), qty: 1 }], customer(), undefined, { currency: 'GBP' });
+    expect(eur.currency).toBe('EUR');
+    expect(gbp.currency).toBe('GBP');
+    expect(gbp.total).toBeCloseTo(eur.total * 0.86, 2);
+  });
+});
