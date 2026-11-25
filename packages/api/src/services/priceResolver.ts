@@ -1,6 +1,7 @@
 import { Customer, NotFoundError, PricedLine } from '@shipyard/domain';
 import { customerRepo } from '../repositories/customerRepository';
 import { productRepo } from '../repositories/productRepo';
+import { priceListRepo } from '../repositories/priceListRepo';
 
 // Customers rarely change; keep them around so multi-line orders don't refetch them.
 const customerMemo = new Map<string, Customer>();
@@ -27,7 +28,10 @@ export async function resolveLines(customerId: string, lines: LineInput[]): Prom
     const customer = await loadCustomer(customerId);
     const product = await productRepo.getBySku(line.sku);
     if (!product) throw new NotFoundError(`Product ${line.sku} not found`);
-    resolved.push({ product, qty: line.qty, unitPrice: customer.priceListId ? undefined : undefined });
+    const unitPrice = customer.priceListId
+      ? await priceListRepo.getContractPrice(customer.priceListId, product.sku)
+      : undefined;
+    resolved.push({ product, qty: line.qty, unitPrice });
   }
   return resolved;
 }

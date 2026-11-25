@@ -1,7 +1,5 @@
 import { customerRepo } from '../repositories/customerRepo';
-import { productRepo } from '../repositories/productRepo';
 import { orderRepo } from '../repositories/orderRepo';
-import { priceListRepo } from '../repositories/priceListRepo';
 import { priceOrder } from './pricingService';
 import { resolveLines } from './priceResolver';
 import { allocate, release } from './inventoryService';
