@@ -72,6 +72,22 @@ async function main() {
     }),
   );
 
+  results.push(
+    await measure('orders.create b2b x20', async () => {
+      for (let i = 0; i < 20; i++) {
+        await orderService.createOrder({
+          customerId: i % 2 ? 'cus_b2b_jansen' : 'cus_b2b_deboer',
+          lines: [
+            { sku: 'SKU-00001', qty: 1 },
+            { sku: 'SKU-00002', qty: 1 },
+            { sku: 'SKU-00003', qty: 1 },
+          ],
+        });
+      }
+    }),
+  );
+  results.push(await measure('reports.businessDaily', () => reports.businessDailySales('2026-09-01', '2026-09-30')));
+
   const baselineIdx = process.argv.indexOf('--baseline');
   const baseline: Result[] | undefined =
     baselineIdx > -1 ? JSON.parse(readFileSync(process.argv[baselineIdx + 1], 'utf8')).results : undefined;
