@@ -1,5 +1,5 @@
 import { Customer, NotFoundError, PricedLine } from '@shipyard/domain';
-import { customerRepo } from '../repositories/customerRepository';
+import { customerRepo } from '../repositories/customerRepo';
 import { productRepo } from '../repositories/productRepo';
 import { priceListRepo } from '../repositories/priceListRepo';
 
