@@ -1,8 +1,7 @@
 import { customerRepo } from '../repositories/customerRepo';
-import { productRepo } from '../repositories/productRepo';
 import { orderRepo } from '../repositories/orderRepo';
-import { priceListRepo } from '../repositories/priceListRepo';
-import { priceOrder, PricedLine } from './pricingService';
+import { priceOrder } from './pricingService';
+import { resolveLines } from './priceResolver';
 import { allocate, release } from './inventoryService';
 import { issueInvoice, voidInvoiceForOrder } from './invoiceService';
 import { Clock, NotFoundError, Order, systemClock, ValidationError } from '@shipyard/domain';
@@ -38,15 +37,7 @@ export class OrderService {
     const customer = await customerRepo.getById(input.customerId);
     if (!customer) throw new NotFoundError(`Customer ${input.customerId} not found`);
 
-    const resolved: PricedLine[] = [];
-    for (const line of input.lines) {
-      const product = await productRepo.getBySku(line.sku);
-      if (!product) throw new NotFoundError(`Product ${line.sku} not found`);
-      const contractPrice = customer.priceListId
-        ? await priceListRepo.getContractPrice(customer.priceListId, product.sku)
-        : undefined;
-      resolved.push({ product, qty: line.qty, unitPrice: contractPrice });
-    }
+    const resolved = await resolveLines(customer.id, input.lines);
 
     const price = await priceOrder(resolved, customer, input.coupon, this.clock);
 
