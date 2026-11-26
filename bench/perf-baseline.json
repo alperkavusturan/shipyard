@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-26T09:49:53.289Z",
+  "generatedAt": "2026-11-30T10:56:42.462Z",
   "sizes": {
     "products": 500,
     "customers": 400,
@@ -9,43 +9,53 @@
   "results": [
     {
       "name": "reports.revenueByCategory",
-      "ms": 21.98,
+      "ms": 9.83,
       "queries": 6703
     },
     {
       "name": "reports.topCustomers",
-      "ms": 27.2,
+      "ms": 11.66,
       "queries": 2
     },
     {
       "name": "reports.dailySales",
-      "ms": 93.02,
+      "ms": 51.22,
       "queries": 1
     },
     {
       "name": "reports.productsNeverOrdered",
-      "ms": 8.87,
+      "ms": 4.47,
       "queries": 2
     },
     {
       "name": "reports.salesSummary",
-      "ms": 94.88,
+      "ms": 50.41,
       "queries": 6708
     },
     {
       "name": "orders.list",
-      "ms": 18.16,
+      "ms": 8.91,
       "queries": 1
     },
     {
       "name": "search.products",
-      "ms": 0.32,
+      "ms": 0.15,
       "queries": 1
     },
     {
       "name": "orders.create x50",
-      "ms": 3.22,
-      "queries": 300
+      "ms": 8.33,
+      "queries": 800
+    },
+    {
+      "name": "orders.create b2b x20",
+      "ms": 2.12,
+      "queries": 368
+    },
+    {
+      "name": "reports.businessDaily",
+      "ms": 26.32,
+      "queries": 1
     }
   ]
 }
