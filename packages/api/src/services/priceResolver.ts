@@ -3,16 +3,9 @@ import { customerRepo } from '../repositories/customerRepo';
 import { productRepo } from '../repositories/productRepo';
 import { priceListRepo } from '../repositories/priceListRepo';
 
-// Customers rarely change; keep them around so multi-line orders don't refetch them.
-const customerMemo = new Map<string, Customer>();
-
 async function loadCustomer(id: string): Promise<Customer> {
-  let customer = customerMemo.get(id);
-  if (!customer) {
-    customer = await customerRepo.getById(id);
-    if (!customer) throw new NotFoundError(`Customer ${id} not found`);
-    customerMemo.set(id, customer);
-  }
+  const customer = await customerRepo.getById(id);
+  if (!customer) throw new NotFoundError(`Customer ${id} not found`);
   return customer;
 }
 
