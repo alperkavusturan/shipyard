@@ -25,6 +25,15 @@ curl -XPOST localhost:3000/admin/latency -H 'content-type: application/json' -d 
 curl -XPOST 'localhost:3000/admin/reset?orders=5000'
 ```
 
+## Background jobs
+
+```bash
+curl localhost:3000/admin/jobs     # queue size, failures, last errors
+```
+
+The ERP team monitors their side; if they report problems with orders we sent, check
+`shipyard_jobs_failed_total` and the `job failed` warnings in the logs first.
+
 ## Known issues
 
 - The service occasionally restarts in production with an `UnhandledPromiseRejection`. We have
