@@ -11,6 +11,7 @@ import { ordersCreated, orderValue } from '../observability/metrics';
 import { logger } from '../observability/logger';
 import { notifier } from '@shipyard/notifications';
 import { emitOrderEvent } from '../events';
+import { dispatch } from './webhookService';
 
 export interface OrderFilter {
   customerId?: string;
@@ -76,6 +77,8 @@ export class OrderService {
     notifier.sendOrderConfirmation(customer, order, function (err) {
       if (err) logger.error('failed to send order confirmation', { orderId: order.id, error: err.message });
     });
+
+    dispatch('order.created', order);
 
     return order;
   }
